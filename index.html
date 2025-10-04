@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #0e0e0e;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #00ff66;
+      color: #000;
+      text-align: center;
+      padding: 15px;
+      font-weight: bold;
+    }
+    .container {
+      max-width: 900px;
+      margin: 40px auto;
+      background-color: #1b1b1b;
+      border-radius: 10px;
+      padding: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #333;
+      text-align: left;
+    }
+    th {
+      background-color: #00ff66;
+      color: #000;
+    }
+    .delete-btn {
+      background: red;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>Admin Panel</header>
+  <div class="container">
+    <h3>Registered Users</h3>
+    <table id="userTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Email / Phone</th>
+          <th>Password</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="userList">
+        <tr><td colspan="5">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGzwLIeQsgkoSd8uHunzBoH_osO9Etu1w",
+      authDomain: "tournament-bot-59b94.firebaseapp.com",
+      databaseURL: "https://tournament-bot-59b94-default-rtdb.firebaseio.com",
+      projectId: "tournament-bot-59b94",
+      storageBucket: "tournament-bot-59b94.firebasestorage.app",
+      messagingSenderId: "366077374761",
+      appId: "1:366077374761:web:7118a0b0cd11b472500738",
+      measurementId: "G-43RL6V2LWJ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Control ON/OFF Check
+    const controlRef = ref(db, "control/isEnabled");
+    onValue(controlRef, (snapshot) => {
+      const isEnabled = snapshot.val();
+      if (!isEnabled) {
+        document.body.innerHTML = `<div style='display:flex;justify-content:center;align-items:center;height:100vh;background:black;color:red;font-size:20px;font-family:sans-serif;'>⚠️ Copyright Error: Access Restricted by Big Admin</div>`;
+      }
+    });
+
+    const userList = document.getElementById("userList");
+    const usersRef = ref(db, "users");
+
+    onValue(usersRef, (snapshot) => {
+      userList.innerHTML = "";
+      if (!snapshot.exists()) {
+        userList.innerHTML = `<tr><td colspan="5">No users found.</td></tr>`;
+        return;
+      }
+
+      let count = 1;
+      const data = snapshot.val();
+
+      Object.keys(data).forEach((key) => {
+        const u = data[key];
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${count++}</td>
+          <td>${u.email}</td>
+          <td>${u.password}</td>
+          <td>${new Date(u.createdAt).toLocaleString()}</td>
+          <td><button class='delete-btn' data-id='${key}'>Delete</button></td>
+        `;
+        userList.appendChild(tr);
+      });
+
+      document.querySelectorAll(".delete-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-id");
+          if (confirm("Delete this user?")) {
+            await remove(ref(db, "users/" + id));
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
